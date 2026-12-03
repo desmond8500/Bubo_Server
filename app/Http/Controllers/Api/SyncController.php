@@ -12,6 +12,7 @@ use App\Models\Emprunt;
 use App\Models\Fournisseur;
 use App\Models\Journal;
 use App\Models\Marque;
+use App\Models\Recette;
 use App\Models\Revenu;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -30,6 +31,13 @@ class SyncController extends Controller
 
     public const MODES_PAIEMENT = ['orange_money', 'wave', 'espece', 'virement', 'cheque'];
 
+    /** Recettes : moments du repas, type de plat et difficulté. */
+    public const MOMENTS = ['petit_dejeuner', 'dejeuner', 'diner', 'fete'];
+
+    public const TYPES_PLAT = ['entree', 'plat', 'dessert', 'boisson', 'gouter'];
+
+    public const DIFFICULTES = ['facile', 'moyen', 'difficile'];
+
     public const MODELS = [
         'budgets' => Budget::class,
         'categories' => Categorie::class,
@@ -40,19 +48,21 @@ class SyncController extends Controller
         'depenses_personnelles' => DepensePersonnelle::class,
         'revenus' => Revenu::class,
         'emprunts' => Emprunt::class,
+        'recettes' => Recette::class,
     ];
 
     /**
      * Données communes (budget, catégories, catalogue et dépenses générales) : visibles par tous les utilisateurs connectés.
      * Toutes les autres tables sont privées : chacun ne voit et ne modifie que ses propres lignes.
      */
-    public const SHARED = ['budgets', 'categories', 'marques', 'fournisseurs', 'articles', 'depenses'];
+    public const SHARED = ['budgets', 'categories', 'marques', 'fournisseurs', 'articles', 'depenses', 'recettes'];
 
     /** Champs images : l'app envoie une data URL, le serveur renvoie l'URL publique du fichier. */
     private const IMAGE_FIELDS = [
         'marques' => ['logo'],
         'fournisseurs' => ['logo'],
         'articles' => ['images'],
+        'recettes' => ['images'],
     ];
 
     /**
@@ -236,6 +246,20 @@ class SyncController extends Controller
             'emprunts.*.date' => ['required', 'date'],
             'emprunts.*.rembourse' => ['sometimes', 'boolean'],
             'emprunts.*.date_remboursement' => ['nullable', 'date'],
+
+            ...$this->common('recettes'),
+            'recettes.*.nom' => ['required', 'string', 'max:255'],
+            'recettes.*.description' => ['nullable', 'string', 'max:5000'],
+            'recettes.*.moments' => ['nullable', 'array'],
+            'recettes.*.moments.*' => [Rule::in(self::MOMENTS)],
+            'recettes.*.type_plat' => ['nullable', Rule::in(self::TYPES_PLAT)],
+            'recettes.*.personnes' => ['nullable', 'integer', 'min:1', 'max:500'],
+            'recettes.*.duree' => ['nullable', 'integer', 'min:0', 'max:10000'],
+            'recettes.*.difficulte' => ['nullable', Rule::in(self::DIFFICULTES)],
+            'recettes.*.ingredients' => ['nullable', 'string', 'max:20000'],
+            'recettes.*.etapes' => ['nullable', 'string', 'max:20000'],
+            'recettes.*.images' => ['nullable', 'array', 'max:5'],
+            'recettes.*.images.*' => ['string', 'max:3000000'],
         ];
     }
 
