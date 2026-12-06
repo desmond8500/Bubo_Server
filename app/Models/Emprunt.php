@@ -9,7 +9,8 @@ class Emprunt extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['uuid', 'description', 'montant', 'mode_paiement', 'date', 'rembourse', 'date_remboursement'];
+    protected $fillable = ['uuid', 'description', 'sens', 'montant', 'parts', 'mode_paiement', 'date', 'rembourse',
+        'date_remboursement'];
 
     protected $hidden = ['id', 'user_id'];
 
@@ -29,6 +30,7 @@ class Emprunt extends Model
     {
         return [
             'montant' => 'float',
+            'parts' => 'array',
             'date' => 'date:Y-m-d',
             'rembourse' => 'boolean',
             'date_remboursement' => 'date:Y-m-d',

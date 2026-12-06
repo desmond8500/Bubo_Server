@@ -12,7 +12,9 @@ use App\Models\Emprunt;
 use App\Models\Fournisseur;
 use App\Models\Journal;
 use App\Models\Marque;
+use App\Models\Personne;
 use App\Models\Recette;
+use App\Models\Remboursement;
 use App\Models\Revenu;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +33,9 @@ class SyncController extends Controller
 
     public const MODES_PAIEMENT = ['orange_money', 'wave', 'espece', 'virement', 'cheque'];
 
+    /** Emprunts : « emprunt » (on m'a prêté) ou « pret » (j'ai prêté). */
+    public const SENS = ['emprunt', 'pret'];
+
     /** Recettes : moments du repas, type de plat et difficulté. */
     public const MOMENTS = ['petit_dejeuner', 'dejeuner', 'diner', 'fete'];
 
@@ -47,7 +52,9 @@ class SyncController extends Controller
         'depenses' => Depense::class,
         'depenses_personnelles' => DepensePersonnelle::class,
         'revenus' => Revenu::class,
+        'personnes' => Personne::class,
         'emprunts' => Emprunt::class,
+        'remboursements' => Remboursement::class,
         'recettes' => Recette::class,
     ];
 
@@ -241,11 +248,28 @@ class SyncController extends Controller
 
             ...$this->common('emprunts'),
             'emprunts.*.description' => ['required', 'string', 'max:255'],
+            'emprunts.*.sens' => ['sometimes', Rule::in(self::SENS)],
             'emprunts.*.montant' => ['required', 'numeric', 'min:0'],
+            'emprunts.*.parts' => ['nullable', 'array', 'max:50'],
+            'emprunts.*.parts.*.personne_uuid' => ['required', 'uuid'],
+            'emprunts.*.parts.*.montant' => ['required', 'numeric', 'min:0'],
             'emprunts.*.mode_paiement' => $mode,
             'emprunts.*.date' => ['required', 'date'],
             'emprunts.*.rembourse' => ['sometimes', 'boolean'],
             'emprunts.*.date_remboursement' => ['nullable', 'date'],
+
+            ...$this->common('personnes'),
+            'personnes.*.nom' => ['required', 'string', 'max:255'],
+            'personnes.*.telephone' => ['nullable', 'string', 'max:50'],
+            'personnes.*.note' => ['nullable', 'string', 'max:2000'],
+
+            ...$this->common('remboursements'),
+            'remboursements.*.emprunt_uuid' => ['required', 'uuid'],
+            'remboursements.*.personne_uuid' => ['nullable', 'uuid'],
+            'remboursements.*.montant' => ['required', 'numeric', 'min:0'],
+            'remboursements.*.date' => ['required', 'date'],
+            'remboursements.*.mode_paiement' => $mode,
+            'remboursements.*.note' => ['nullable', 'string', 'max:2000'],
 
             ...$this->common('recettes'),
             'recettes.*.nom' => ['required', 'string', 'max:255'],
