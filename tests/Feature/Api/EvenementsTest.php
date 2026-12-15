@@ -51,3 +51,38 @@ test('une dépense payée sans montant ou un type inconnu sont refusés', functi
     $this->postJson('/api/sync', ['evenements' => [['uuid' => (string) Str::uuid(), 'nom' => 'X', 'type' => 'concert', 'date' => '2027-01-01']]])
         ->assertUnprocessable();
 });
+
+test('les participations (dons en argent ou en nature) se synchronisent et restent privées', function () {
+    Sanctum::actingAs(User::factory()->create());
+    $mariage = (string) Str::uuid();
+    $awa = (string) Str::uuid();
+
+    $this->postJson('/api/sync', [
+        'personnes' => [['uuid' => $awa, 'nom' => 'Tante Awa']],
+        'evenements' => [['uuid' => $mariage, 'nom' => 'Mariage', 'date' => '2027-02-14']],
+        'participations_evenements' => [
+            ['uuid' => (string) Str::uuid(), 'evenement_uuid' => $mariage, 'personne_uuid' => $awa, 'nature' => 'argent',
+                'montant' => 200000, 'mode_paiement' => 'wave', 'date' => '2026-12-12'],
+            ['uuid' => (string) Str::uuid(), 'evenement_uuid' => $mariage, 'nature' => 'nature', 'montant' => 60000,
+                'description' => '2 sacs de riz', 'date' => '2026-12-13'],
+        ],
+    ])
+        ->assertOk()
+        ->assertJsonCount(2, 'participations_evenements')
+        ->assertJsonPath('participations_evenements.0.nature', 'nature')
+        ->assertJsonPath('participations_evenements.0.description', '2 sacs de riz')
+        ->assertJsonPath('participations_evenements.1.personne_uuid', $awa)
+        ->assertJsonPath('participations_evenements.1.montant', 200000);
+
+    Sanctum::actingAs(User::factory()->create());
+    $this->postJson('/api/sync', [])->assertOk()->assertJsonCount(0, 'participations_evenements');
+});
+
+test('une participation de nature inconnue est refusée', function () {
+    Sanctum::actingAs(User::factory()->create());
+
+    $this->postJson('/api/sync', ['participations_evenements' => [[
+        'uuid' => (string) Str::uuid(), 'evenement_uuid' => (string) Str::uuid(), 'nature' => 'cheque',
+        'montant' => 1000, 'date' => '2026-12-12',
+    ]]])->assertUnprocessable();
+});

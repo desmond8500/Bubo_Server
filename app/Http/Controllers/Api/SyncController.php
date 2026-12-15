@@ -14,6 +14,7 @@ use App\Models\Evenement;
 use App\Models\Fournisseur;
 use App\Models\Journal;
 use App\Models\Marque;
+use App\Models\ParticipationEvenement;
 use App\Models\Personne;
 use App\Models\Recette;
 use App\Models\Remboursement;
@@ -48,6 +49,9 @@ class SyncController extends Controller
     /** Événements : nature de l'événement. */
     public const TYPES_EVENEMENT = ['mariage', 'bapteme', 'anniversaire', 'fete', 'voyage', 'ceremonie', 'autre'];
 
+    /** Participations aux événements : don en argent ou en nature. */
+    public const NATURES_DON = ['argent', 'nature'];
+
     public const MODELS = [
         'budgets' => Budget::class,
         'categories' => Categorie::class,
@@ -63,6 +67,7 @@ class SyncController extends Controller
         'recettes' => Recette::class,
         'evenements' => Evenement::class,
         'depenses_evenements' => DepenseEvenement::class,
+        'participations_evenements' => ParticipationEvenement::class,
     ];
 
     /**
@@ -312,6 +317,16 @@ class SyncController extends Controller
             'depenses_evenements.*.date' => ['nullable', 'required_if_accepted:depenses_evenements.*.effectuee', 'date'],
             'depenses_evenements.*.mode_paiement' => $mode,
             'depenses_evenements.*.note' => ['nullable', 'string', 'max:2000'],
+
+            ...$this->common('participations_evenements'),
+            'participations_evenements.*.evenement_uuid' => ['required', 'uuid'],
+            'participations_evenements.*.personne_uuid' => ['nullable', 'uuid'],
+            'participations_evenements.*.nature' => ['required', Rule::in(self::NATURES_DON)],
+            'participations_evenements.*.montant' => ['required', 'numeric', 'min:0'],
+            'participations_evenements.*.description' => ['nullable', 'string', 'max:255'],
+            'participations_evenements.*.mode_paiement' => $mode,
+            'participations_evenements.*.date' => ['required', 'date'],
+            'participations_evenements.*.note' => ['nullable', 'string', 'max:2000'],
         ];
     }
 
