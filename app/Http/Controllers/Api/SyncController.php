@@ -7,8 +7,10 @@ use App\Models\Article;
 use App\Models\Budget;
 use App\Models\Categorie;
 use App\Models\Depense;
+use App\Models\DepenseEvenement;
 use App\Models\DepensePersonnelle;
 use App\Models\Emprunt;
+use App\Models\Evenement;
 use App\Models\Fournisseur;
 use App\Models\Journal;
 use App\Models\Marque;
@@ -43,6 +45,9 @@ class SyncController extends Controller
 
     public const DIFFICULTES = ['facile', 'moyen', 'difficile'];
 
+    /** Événements : nature de l'événement. */
+    public const TYPES_EVENEMENT = ['mariage', 'bapteme', 'anniversaire', 'fete', 'voyage', 'ceremonie', 'autre'];
+
     public const MODELS = [
         'budgets' => Budget::class,
         'categories' => Categorie::class,
@@ -56,6 +61,8 @@ class SyncController extends Controller
         'emprunts' => Emprunt::class,
         'remboursements' => Remboursement::class,
         'recettes' => Recette::class,
+        'evenements' => Evenement::class,
+        'depenses_evenements' => DepenseEvenement::class,
     ];
 
     /**
@@ -284,6 +291,27 @@ class SyncController extends Controller
             'recettes.*.etapes' => ['nullable', 'string', 'max:20000'],
             'recettes.*.images' => ['nullable', 'array', 'max:5'],
             'recettes.*.images.*' => ['string', 'max:3000000'],
+
+            ...$this->common('evenements'),
+            'evenements.*.nom' => ['required', 'string', 'max:255'],
+            'evenements.*.type' => ['nullable', Rule::in(self::TYPES_EVENEMENT)],
+            'evenements.*.date' => ['required', 'date'],
+            'evenements.*.date_fin' => ['nullable', 'date'],
+            'evenements.*.lieu' => ['nullable', 'string', 'max:255'],
+            'evenements.*.budget' => ['nullable', 'numeric', 'min:0'],
+            'evenements.*.description' => ['nullable', 'string', 'max:5000'],
+
+            ...$this->common('depenses_evenements'),
+            'depenses_evenements.*.evenement_uuid' => ['required', 'uuid'],
+            'depenses_evenements.*.designation' => ['required', 'string', 'max:255'],
+            'depenses_evenements.*.categorie_uuid' => ['nullable', 'uuid'],
+            'depenses_evenements.*.montant_prevu' => ['nullable', 'numeric', 'min:0'],
+            'depenses_evenements.*.effectuee' => ['sometimes', 'boolean'],
+            // Une dépense payée a un montant et une date ; une dépense seulement prévue n'en a pas besoin.
+            'depenses_evenements.*.montant' => ['nullable', 'required_if_accepted:depenses_evenements.*.effectuee', 'numeric', 'min:0'],
+            'depenses_evenements.*.date' => ['nullable', 'required_if_accepted:depenses_evenements.*.effectuee', 'date'],
+            'depenses_evenements.*.mode_paiement' => $mode,
+            'depenses_evenements.*.note' => ['nullable', 'string', 'max:2000'],
         ];
     }
 

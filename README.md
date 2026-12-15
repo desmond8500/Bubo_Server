@@ -31,7 +31,7 @@ php artisan config:publish cors   # puis autoriser l'origine http://localhost:51
 | GET | `/api/me` | Utilisateur courant (authentifié) |
 | GET | `/api/{budgets,categories,marques,fournisseurs,articles,depenses}` | Données communes : visibles par tous les utilisateurs connectés (avec leur `auteur`) |
 | GET | `/api/export/{marques,fournisseurs,articles}?format=csv\|json` | Téléchargement du catalogue (CSV en `;` avec BOM UTF-8, ou JSON) |
-| GET | `/api/{depenses_personnelles,revenus,emprunts}` | Données privées : uniquement celles de l'utilisateur connecté |
+| GET | `/api/{depenses_personnelles,revenus,emprunts,evenements,depenses_evenements}` | Données privées : uniquement celles de l'utilisateur connecté |
 | GET | `/api/users` | Liste des utilisateurs et de leurs rôles (admin) |
 | PATCH | `/api/users/{id}` | Change le rôle (`admin`, `membre`, `lecteur`) (admin) |
 | GET | `/api/journal` | Journal d'activité paginé, filtres `action` et `user_id` (admin) |
@@ -108,6 +108,14 @@ et créations / modifications / suppressions de données. Le contenu des donnée
   les suivants alimentent le budget au fil du temps. Le solde de chaque mois (report des mois précédents + crédits − dépenses
   générales) est calculé par l'application à partir de ces crédits et des dépenses générales, qui sont visibles par tous.
   Les droits sont ceux des autres données communes (lecteur : lecture seule).
+
+## Événements
+
+- **Événements** (`evenements`, privés) : `nom`, `type` (`mariage`, `bapteme`, `anniversaire`, `fete`, `voyage`, `ceremonie`, `autre`),
+  `date`, `date_fin`, `lieu`, `budget` (enveloppe prévue, facultative), `description`.
+- **Dépenses d'événement** (`depenses_evenements`, privées) : `evenement_uuid`, `designation`, `categorie_uuid`, `montant_prevu`
+  (estimation), `effectuee` (booléen) ; une dépense effectuée exige `montant` et `date` (et accepte `mode_paiement`), sinon 422.
+- Prévu, payé, reste à payer et marge sur le budget sont calculés par l'application. `php artisan migrate` crée les deux tables.
 
 ## Téléchargement du catalogue
 
