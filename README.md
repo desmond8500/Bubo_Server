@@ -109,6 +109,32 @@ et créations / modifications / suppressions de données. Le contenu des donnée
   générales) est calculé par l'application à partir de ces crédits et des dépenses générales, qui sont visibles par tous.
   Les droits sont ceux des autres données communes (lecteur : lecture seule).
 
+## Mot de passe oublié
+
+- `POST /api/forgot-password` `{email}` : envoie un code à 6 chiffres par e-mail (valable 15 min, 3 demandes par minute au plus).
+  La réponse est la même que le compte existe ou non. Si l'envoi échoue : 503 avec un message invitant à passer par un administrateur.
+- `POST /api/reset-password` `{email, code, password, password_confirmation}` : change le mot de passe, ferme toutes les sessions
+  du compte et renvoie un nouveau token (comme `/login`). Le code est annulé après 5 erreurs.
+- `POST /api/password` (connecté) `{current_password, password, password_confirmation}` : changer son mot de passe ;
+  les autres sessions sont fermées.
+- `POST /api/users/{id}/password` (administrateur) : génère un mot de passe temporaire de 10 caractères, renvoyé une seule fois,
+  et déconnecte la personne. Secours quand l'e-mail n'arrive pas.
+
+**Envoi des e-mails** : par défaut `MAIL_MAILER=log` (les e-mails vont dans `storage/logs/laravel.log`, rien n'est envoyé).
+Pour de vrais envois, renseigner dans `.env` un serveur SMTP, par exemple :
+
+```
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.votre-hebergeur.com
+MAIL_PORT=587
+MAIL_USERNAME=bubo@votre-domaine.com
+MAIL_PASSWORD=...
+MAIL_FROM_ADDRESS=bubo@votre-domaine.com
+MAIL_FROM_NAME="Bubo Spents"
+```
+
+puis `php artisan config:clear`.
+
 ## Événements
 
 - **Événements** (`evenements`, privés) : `nom`, `type` (`mariage`, `bapteme`, `anniversaire`, `fete`, `voyage`, `ceremonie`, `autre`),

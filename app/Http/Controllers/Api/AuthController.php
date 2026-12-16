@@ -63,6 +63,28 @@ class AuthController extends Controller
         return response()->json(['message' => 'Déconnecté']);
     }
 
+    /** Changer son mot de passe (par exemple après un mot de passe temporaire) : les autres sessions sont fermées. */
+    public function changePassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'confirmed', Password::min(8), 'different:current_password'],
+        ], ['password.different' => 'Le nouveau mot de passe doit être différent de l’actuel.']);
+
+        $user = $request->user();
+        if (! Hash::check($data['current_password'], $user->password)) {
+            throw ValidationException::withMessages(['current_password' => ['Mot de passe actuel incorrect.']]);
+        }
+
+        $user->password = Hash::make($data['password']);
+        $user->save();
+        $user->tokens()->where('id', '!=', $user->currentAccessToken()->id)->delete();
+
+        Journal::enregistrer($user, 'mot_de_passe_change', 'users', null, 'Mot de passe changé');
+
+        return response()->json(['message' => 'Mot de passe changé.']);
+    }
+
     public function me(Request $request): JsonResponse
     {
         return response()->json($request->user()->only(['id', 'name', 'email', 'role']));
