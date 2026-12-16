@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Achat;
 use App\Models\Article;
 use App\Models\Budget;
 use App\Models\Categorie;
@@ -68,13 +69,17 @@ class SyncController extends Controller
         'evenements' => Evenement::class,
         'depenses_evenements' => DepenseEvenement::class,
         'participations_evenements' => ParticipationEvenement::class,
+        'achats' => Achat::class,
     ];
 
     /**
      * Données communes (budget, catégories, catalogue et dépenses générales) : visibles par tous les utilisateurs connectés.
      * Toutes les autres tables sont privées : chacun ne voit et ne modifie que ses propres lignes.
      */
-    public const SHARED = ['budgets', 'categories', 'marques', 'fournisseurs', 'articles', 'depenses', 'recettes'];
+    public const SHARED = ['budgets', 'categories', 'marques', 'fournisseurs', 'articles', 'depenses', 'recettes', 'achats'];
+
+    /** Données communes que tout membre peut modifier, même les lignes des autres (liste de courses du foyer). */
+    public const COLLABORATIVE = ['achats'];
 
     /** Champs images : l'app envoie une data URL, le serveur renvoie l'URL publique du fichier. */
     private const IMAGE_FIELDS = [
@@ -98,12 +103,13 @@ class SyncController extends Controller
         DB::transaction(function () use ($data, $user, &$refuses) {
             foreach (self::MODELS as $key => $model) {
                 $shared = in_array($key, self::SHARED, true);
+                $collaborative = in_array($key, self::COLLABORATIVE, true);
                 $fillable = (new $model)->getFillable();
 
                 foreach ($data[$key] ?? [] as $row) {
                     $existing = $model::withTrashed()->where('uuid', $row['uuid'])->first();
 
-                    if (! $this->peutEcrire($user, $shared, $existing)) {
+                    if (! $this->peutEcrire($user, $shared, $existing, $collaborative)) {
                         $refuses[$key] = ($refuses[$key] ?? 0) + 1;
                         continue;
                     }
@@ -168,10 +174,14 @@ class SyncController extends Controller
         return response()->json($reponse);
     }
 
-    private function peutEcrire(User $user, bool $shared, ?Model $existing): bool
+    private function peutEcrire(User $user, bool $shared, ?Model $existing, bool $collaborative = false): bool
     {
         if (! $existing) {
             return ! $shared || $user->canWriteShared();
+        }
+
+        if ($collaborative) {
+            return $user->canWriteShared();
         }
 
         if ($shared) {
@@ -188,6 +198,12 @@ class SyncController extends Controller
             $article = Article::withTrashed()->where('uuid', $model->article_uuid)->value('nom');
 
             return trim(($article ?? 'article inconnu').' – '.$model->montant);
+        }
+
+        if ($model instanceof Achat) {
+            $nom = $model->designation ?: Article::withTrashed()->where('uuid', $model->article_uuid)->value('nom');
+
+            return trim(($nom ?? 'achat').($model->fait ? ' (acheté)' : ''));
         }
 
         if ($model instanceof Budget) {
@@ -327,6 +343,17 @@ class SyncController extends Controller
             'participations_evenements.*.mode_paiement' => $mode,
             'participations_evenements.*.date' => ['required', 'date'],
             'participations_evenements.*.note' => ['nullable', 'string', 'max:2000'],
+
+            ...$this->common('achats'),
+            'achats.*.article_uuid' => ['nullable', 'uuid'],
+            'achats.*.designation' => ['nullable', 'required_without:achats.*.article_uuid', 'string', 'max:255'],
+            'achats.*.quantite' => ['nullable', 'numeric', 'gt:0'],
+            'achats.*.montant_estime' => ['nullable', 'numeric', 'min:0'],
+            'achats.*.fournisseur_uuid' => ['nullable', 'uuid'],
+            'achats.*.urgent' => ['sometimes', 'boolean'],
+            'achats.*.fait' => ['sometimes', 'boolean'],
+            'achats.*.fait_le' => ['nullable', 'date'],
+            'achats.*.note' => ['nullable', 'string', 'max:2000'],
         ];
     }
 

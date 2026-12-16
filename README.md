@@ -31,7 +31,7 @@ php artisan config:publish cors   # puis autoriser l'origine http://localhost:51
 | GET | `/api/me` | Utilisateur courant (authentifié) |
 | GET | `/api/{budgets,categories,marques,fournisseurs,articles,depenses}` | Données communes : visibles par tous les utilisateurs connectés (avec leur `auteur`) |
 | GET | `/api/export/{marques,fournisseurs,articles}?format=csv\|json` | Téléchargement du catalogue (CSV en `;` avec BOM UTF-8, ou JSON) |
-| GET | `/api/{depenses_personnelles,revenus,emprunts,evenements,depenses_evenements,participations_evenements}` | Données privées : uniquement celles de l'utilisateur connecté |
+| GET | `/api/{depenses_personnelles,revenus,emprunts,evenements,depenses_evenements,participations_evenements,achats}` | Données privées : uniquement celles de l'utilisateur connecté |
 | GET | `/api/users` | Liste des utilisateurs et de leurs rôles (admin) |
 | PATCH | `/api/users/{id}` | Change le rôle (`admin`, `membre`, `lecteur`) (admin) |
 | GET | `/api/journal` | Journal d'activité paginé, filtres `action` et `user_id` (admin) |
@@ -134,6 +134,14 @@ MAIL_FROM_NAME="Bubo Spents"
 ```
 
 puis `php artisan config:clear`.
+
+## Achats à faire
+
+- **Achats** (`achats`, commun au foyer) : `article_uuid` ou `designation` (l'un des deux obligatoire), `quantite`,
+  `montant_estime`, `fournisseur_uuid`, `urgent`, `fait`, `fait_le`, `note`.
+- Donnée **collaborative** (`SyncController::COLLABORATIVE`) : tout membre peut cocher, modifier ou retirer n'importe quelle
+  ligne, pas seulement les siennes ; un lecteur la consulte sans la modifier. L'auteur reste celui qui a ajouté l'achat.
+- `php artisan migrate` crée la table.
 
 ## Événements
 
