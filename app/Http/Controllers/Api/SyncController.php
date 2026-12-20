@@ -20,6 +20,7 @@ use App\Models\Personne;
 use App\Models\Recette;
 use App\Models\Remboursement;
 use App\Models\Revenu;
+use App\Models\TacheEvenement;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -53,6 +54,9 @@ class SyncController extends Controller
     /** Participations aux événements : don en argent ou en nature. */
     public const NATURES_DON = ['argent', 'nature'];
 
+    /** Listes d'un événement : tâches à faire, points à améliorer. */
+    public const LISTES_TACHE = ['a_faire', 'a_ameliorer'];
+
     public const MODELS = [
         'budgets' => Budget::class,
         'categories' => Categorie::class,
@@ -69,6 +73,7 @@ class SyncController extends Controller
         'evenements' => Evenement::class,
         'depenses_evenements' => DepenseEvenement::class,
         'participations_evenements' => ParticipationEvenement::class,
+        'taches_evenements' => TacheEvenement::class,
         'achats' => Achat::class,
     ];
 
@@ -343,6 +348,14 @@ class SyncController extends Controller
             'participations_evenements.*.mode_paiement' => $mode,
             'participations_evenements.*.date' => ['required', 'date'],
             'participations_evenements.*.note' => ['nullable', 'string', 'max:2000'],
+
+            ...$this->common('taches_evenements'),
+            'taches_evenements.*.evenement_uuid' => ['required', 'uuid'],
+            'taches_evenements.*.liste' => ['required', Rule::in(self::LISTES_TACHE)],
+            'taches_evenements.*.titre' => ['required', 'string', 'max:255'],
+            'taches_evenements.*.faite' => ['sometimes', 'boolean'],
+            'taches_evenements.*.echeance' => ['nullable', 'date'],
+            'taches_evenements.*.note' => ['nullable', 'string', 'max:2000'],
 
             ...$this->common('achats'),
             'achats.*.article_uuid' => ['nullable', 'uuid'],

@@ -86,3 +86,30 @@ test('une participation de nature inconnue est refusée', function () {
         'montant' => 1000, 'date' => '2026-12-12',
     ]]])->assertUnprocessable();
 });
+
+test('les listes à faire et à améliorer d\'un événement se synchronisent et restent privées', function () {
+    Sanctum::actingAs(User::factory()->create());
+    $mariage = (string) Str::uuid();
+
+    $this->postJson('/api/sync', [
+        'taches_evenements' => [
+            ['uuid' => (string) Str::uuid(), 'evenement_uuid' => $mariage, 'liste' => 'a_faire',
+                'titre' => 'Réserver la salle', 'faite' => true, 'echeance' => '2027-01-15'],
+            ['uuid' => (string) Str::uuid(), 'evenement_uuid' => $mariage, 'liste' => 'a_ameliorer',
+                'titre' => 'Prévoir plus de chaises', 'note' => 'Une vingtaine de personnes debout'],
+        ],
+    ])
+        ->assertOk()
+        ->assertJsonCount(2, 'taches_evenements')
+        ->assertJsonPath('taches_evenements.0.liste', 'a_ameliorer')
+        ->assertJsonPath('taches_evenements.0.faite', false)
+        ->assertJsonPath('taches_evenements.1.faite', true)
+        ->assertJsonPath('taches_evenements.1.echeance', '2027-01-15');
+
+    $this->postJson('/api/sync', ['taches_evenements' => [[
+        'uuid' => (string) Str::uuid(), 'evenement_uuid' => $mariage, 'liste' => 'plus_tard', 'titre' => 'X',
+    ]]])->assertUnprocessable();
+
+    Sanctum::actingAs(User::factory()->create());
+    $this->postJson('/api/sync', [])->assertOk()->assertJsonCount(0, 'taches_evenements');
+});

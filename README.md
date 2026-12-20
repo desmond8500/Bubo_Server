@@ -31,7 +31,7 @@ php artisan config:publish cors   # puis autoriser l'origine http://localhost:51
 | GET | `/api/me` | Utilisateur courant (authentifié) |
 | GET | `/api/{budgets,categories,marques,fournisseurs,articles,depenses}` | Données communes : visibles par tous les utilisateurs connectés (avec leur `auteur`) |
 | GET | `/api/export/{marques,fournisseurs,articles}?format=csv\|json` | Téléchargement du catalogue (CSV en `;` avec BOM UTF-8, ou JSON) |
-| GET | `/api/{depenses_personnelles,revenus,emprunts,evenements,depenses_evenements,participations_evenements,achats}` | Données privées : uniquement celles de l'utilisateur connecté |
+| GET | `/api/{depenses_personnelles,revenus,emprunts,evenements,depenses_evenements,participations_evenements,taches_evenements,achats}` | Données privées : uniquement celles de l'utilisateur connecté |
 | GET | `/api/users` | Liste des utilisateurs et de leurs rôles (admin) |
 | PATCH | `/api/users/{id}` | Change le rôle (`admin`, `membre`, `lecteur`) (admin) |
 | GET | `/api/journal` | Journal d'activité paginé, filtres `action` et `user_id` (admin) |
@@ -151,6 +151,8 @@ puis `php artisan config:clear`.
   (estimation), `effectuee` (booléen) ; une dépense effectuée exige `montant` et `date` (et accepte `mode_paiement`), sinon 422.
 - **Participations** (`participations_evenements`, privées) : dons reçus pour un événement : `evenement_uuid`, `personne_uuid`
   (facultatif), `nature` (`argent` ou `nature`), `montant` (somme reçue ou valeur estimée), `description`, `mode_paiement`, `date`, `note`.
+- **Listes d'un événement** (`taches_evenements`, privées) : `evenement_uuid`, `liste` (`a_faire` : tâches à faire,
+  `a_ameliorer` : points à améliorer), `titre`, `faite` (booléen, coché), `echeance` (date facultative), `note`.
 - Prévu, payé, reste à payer, marge sur le budget, dons reçus et reste à charge sont calculés par l'application.
   `php artisan migrate` crée les tables.
 
