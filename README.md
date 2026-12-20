@@ -23,33 +23,68 @@ php artisan config:publish cors   # puis autoriser l'origine http://localhost:51
 
 ## Endpoints
 
-| Méthode | URL | Rôle |
-| --- | --- | --- |
-| POST | `/api/register` | Crée un compte (`name`, `email`, `password`), renvoie `token` et `user` |
-| POST | `/api/login` | Connexion (`email`, `password`), renvoie `token` et `user` |
-| POST | `/api/logout` | Révoque le token courant (authentifié) |
-| GET | `/api/me` | Utilisateur courant (authentifié) |
-| GET | `/api/{budgets,categories,marques,fournisseurs,articles,depenses}` | Données communes : visibles par tous les utilisateurs connectés (avec leur `auteur`) |
-| GET | `/api/export/{marques,fournisseurs,articles}?format=csv\|json` | Téléchargement du catalogue (CSV en `;` avec BOM UTF-8, ou JSON) |
-| GET | `/api/{depenses_personnelles,revenus,emprunts,evenements,depenses_evenements,participations_evenements,taches_evenements,achats}` | Données privées : uniquement celles de l'utilisateur connecté |
-| GET | `/api/users` | Liste des utilisateurs et de leurs rôles (admin) |
-| PATCH | `/api/users/{id}` | Change le rôle (`admin`, `membre`, `lecteur`) (admin) |
-| GET | `/api/journal` | Journal d'activité paginé, filtres `action` et `user_id` (admin) |
-| POST | `/api/sync` (authentifié) | Upsert par `uuid` des lignes locales (`"deleted": true` = suppression douce), renvoie l'état complet du serveur |
+| Méthode | URL                                                                                                                               | Rôle                                                                                                            |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| POST    | `/api/register`                                                                                                                   | Crée un compte (`name`, `email`, `password`), renvoie `token` et `user`                                         |
+| POST    | `/api/login`                                                                                                                      | Connexion (`email`, `password`), renvoie `token` et `user`                                                      |
+| POST    | `/api/logout`                                                                                                                     | Révoque le token courant (authentifié)                                                                          |
+| GET     | `/api/me`                                                                                                                         | Utilisateur courant (authentifié)                                                                               |
+| GET     | `/api/{budgets,categories,marques,fournisseurs,articles,depenses}`                                                                | Données communes : visibles par tous les utilisateurs connectés (avec leur `auteur`)                            |
+| GET     | `/api/export/{marques,fournisseurs,articles}?format=csv\|json`                                                                    | Téléchargement du catalogue (CSV en `;` avec BOM UTF-8, ou JSON)                                                |
+| GET     | `/api/{depenses_personnelles,revenus,emprunts,evenements,depenses_evenements,participations_evenements,taches_evenements,achats}` | Données privées : uniquement celles de l'utilisateur connecté                                                   |
+| GET     | `/api/users`                                                                                                                      | Liste des utilisateurs et de leurs rôles (admin)                                                                |
+| PATCH   | `/api/users/{id}`                                                                                                                 | Change le rôle (`admin`, `membre`, `lecteur`) (admin)                                                           |
+| GET     | `/api/journal`                                                                                                                    | Journal d'activité paginé, filtres `action` et `user_id` (admin)                                                |
+| POST    | `/api/sync` (authentifié)                                                                                                         | Upsert par `uuid` des lignes locales (`"deleted": true` = suppression douce), renvoie l'état complet du serveur |
 
 Exemple de corps pour `POST /api/sync` :
 
 ```json
 {
-  "marques": [{ "uuid": "…", "nom": "Nike", "description": null, "logo": "data:image/jpeg;base64,…" }],
-  "articles": [
-    { "uuid": "…", "nom": "Chaussures", "prix": 25000, "images": [], "marque_uuid": "…", "fournisseur_uuid": null }
-  ],
-  "depenses": [
-    { "uuid": "…", "article_uuid": "…", "quantite": 1, "montant": 25000, "date": "2026-11-12" }
-  ],
-  "revenus": [{ "uuid": "…", "description": "Salaire", "montant": 300000, "date": "2026-11-01" }],
-  "emprunts": [{ "uuid": "…", "description": "Prêt Moussa", "montant": 50000, "date": "2026-11-05", "deleted": true }]
+    "marques": [
+        {
+            "uuid": "…",
+            "nom": "Nike",
+            "description": null,
+            "logo": "data:image/jpeg;base64,…"
+        }
+    ],
+    "articles": [
+        {
+            "uuid": "…",
+            "nom": "Chaussures",
+            "prix": 25000,
+            "images": [],
+            "marque_uuid": "…",
+            "fournisseur_uuid": null
+        }
+    ],
+    "depenses": [
+        {
+            "uuid": "…",
+            "article_uuid": "…",
+            "quantite": 1,
+            "montant": 25000,
+            "date": "2026-11-12"
+        }
+    ],
+    "revenus": [
+        {
+            "uuid": "…",
+            "description": "Salaire",
+            "montant": 300000,
+            "date": "2026-11-01"
+        }
+    ],
+    "emprunts": [
+        {
+            "uuid": "…",
+            "description": "Prêt Moussa",
+            "montant": 50000,
+            "date": "2026-11-05",
+            "deleted": true
+        }
+    ]
 }
 ```
 
@@ -75,18 +110,18 @@ L'inscription est ouverte : pour la fermer en production, retirer la route `POST
 
 ## Données communes, données privées et rôles
 
-| Données | Visibilité |
-| --- | --- |
+| Données                                                                              | Visibilité                                            |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------- |
 | **Catégories**, marques, fournisseurs, articles, **dépenses générales** (`depenses`) | communes : tous les utilisateurs connectés les voient |
-| **Dépenses personnelles**, revenus, emprunts | privées : uniquement leur propriétaire |
+| **Dépenses personnelles**, revenus, emprunts                                         | privées : uniquement leur propriétaire                |
 
 Chaque ligne commune garde son auteur (`user_id` et `auteur.name`). Droits d'écriture sur les données communes :
 
-| Rôle | Données communes | Données privées |
-| --- | --- | --- |
-| `admin` | lit, crée, corrige et supprime celles de tous ; gère les rôles et lit le journal | les siennes |
-| `membre` (par défaut) | lit tout, crée, corrige et supprime les siennes | les siennes |
-| `lecteur` | lit seulement | les siennes |
+| Rôle                  | Données communes                                                                 | Données privées |
+| --------------------- | -------------------------------------------------------------------------------- | --------------- |
+| `admin`               | lit, crée, corrige et supprime celles de tous ; gère les rôles et lit le journal | les siennes     |
+| `membre` (par défaut) | lit tout, crée, corrige et supprime les siennes                                  | les siennes     |
+| `lecteur`             | lit seulement                                                                    | les siennes     |
 
 Le premier compte créé est administrateur ; à la migration, le compte existant le plus ancien le devient.
 Il reste toujours au moins un administrateur. Les écritures refusées par `/api/sync` sont comptées dans `refuses`
@@ -165,7 +200,6 @@ curl -H "Authorization: Bearer <token>" "https://buboserver.yonkou.info/api/expo
 Colonnes CSV : `nom;description;logo` (marques, fournisseurs) et `nom;prix;description;marque;fournisseur;images`
 (articles : `nom;reference;prix;unite;poids;description;marque;fournisseur;categorie;caracteristiques;images`, images séparées par `|`). Les cellules commençant par `=`, `+`, `-` ou `@` sont préfixées d'une apostrophe
 pour empêcher l'exécution de formules à l'ouverture dans un tableur. Chaque export est journalisé.
-
 
 ## Articles : détails
 
